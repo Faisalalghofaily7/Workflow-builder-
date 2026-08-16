@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lane — workflow to document</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EDEDE8; --paper-2:#F6F6F3; --ink:#16191A; --ink-60:#5C6462; --ink-30:#9AA19E;
+    --rule:#D6D6CE; --pen-blue:#1B5FA8; --pen-red:#B23A2F; --pen-green:#2E7D5B; --lane:#E4E4DD;
+    --sans:'IBM Plex Sans','IBM Plex Sans Arabic',system-ui,sans-serif;
+    --ar:'IBM Plex Sans Arabic','IBM Plex Sans',system-ui,sans-serif;
+    --mono:'IBM Plex Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--paper); color:var(--ink); font-family:var(--sans); font-size:15px; line-height:1.5;
+    background-image:repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 1px),var(--lane) calc(12.5% - 1px) 12.5%);
+    background-attachment:fixed;
+  }
+  header{border-bottom:1px solid var(--rule);background:rgba(237,237,232,.92);position:sticky;top:0;z-index:20}
+  .bar{max-width:1320px;margin:0 auto;padding:14px 20px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  .mark{font-family:var(--mono);font-weight:600;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+  .mark span{color:var(--pen-red)}
+  .tag{font-family:var(--mono);font-size:11.5px;color:var(--ink-60)}
+  main{max-width:1320px;margin:0 auto;padding:22px 20px 64px;display:grid;grid-template-columns:minmax(320px,400px) 1fr;gap:22px;align-items:start}
+  @media (max-width:900px){main{grid-template-columns:1fr;padding:16px 14px 48px}}
+  .panel{background:var(--paper-2);border:1px solid var(--rule)}
+  .panel-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--rule)}
+  .panel-hd h2{margin:0;font-size:11.5px;font-family:var(--mono);font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-60)}
+  .panel-bd{padding:14px}
+  label.fld{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-60);margin:0 0 6px}
+  .hint{font-size:12.5px;color:var(--ink-60);margin:0 0 10px}
+  textarea{width:100%;background:#fff;border:1px solid var(--rule);color:var(--ink);font-family:var(--mono);font-size:13px;line-height:1.65;padding:11px 12px;resize:vertical}
+  textarea:focus,button:focus-visible{outline:2px solid var(--pen-blue);outline-offset:1px}
+  #steps{min-height:220px}
+  #template{min-height:110px}
+  .row{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+  button{font-family:var(--sans);font-size:13.5px;font-weight:600;border:1px solid var(--ink);background:var(--ink);color:var(--paper-2);padding:9px 16px;cursor:pointer}
+  button:hover{background:var(--pen-blue);border-color:var(--pen-blue)}
+  button.ghost{background:transparent;color:var(--ink);border-color:var(--rule);font-weight:500}
+  button.ghost:hover{background:#fff;color:var(--ink);border-color:var(--ink)}
+  button[disabled]{opacity:.45;cursor:not-allowed}
+  .tabs{display:flex;border-bottom:1px solid var(--rule)}
+  .tab{background:none;border:none;border-bottom:2px solid transparent;color:var(--ink-60);font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;padding:11px 14px;cursor:pointer;font-weight:500}
+  .tab:hover{color:var(--ink);background:none}
+  .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--pen-red)}
+  .view{padding:16px}
+  .view[hidden]{display:none}
+  #diagram{overflow:auto;background:#fff;border:1px solid var(--rule);padding:12px;min-height:340px;-webkit-overflow-scrolling:touch}
+  #diagram svg{display:block}
+  .empty{color:var(--ink-30);font-family:var(--mono);font-size:12.5px;text-align:center;margin:120px auto;max-width:34ch;line-height:1.7}
+  .doc{background:#fff;border:1px solid var(--rule);padding:22px 24px;font-size:14.5px;max-height:62vh;overflow:auto}
+  .doc[dir="rtl"]{font-family:var(--ar);text-align:right}
+  .doc h1{font-size:20px;margin:0 0 4px}
+  .doc h2{font-size:12px;font-family:var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--pen-blue);margin:22px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--rule)}
+  .doc h3{font-size:14.5px;margin:16px 0 4px}
+  .doc p,.doc li{margin:0 0 8px}
+  .doc ul,.doc ol{padding-inline-start:20px;margin:0 0 10px}
+  .doc table{border-collapse:collapse;width:100%;margin:0 0 12px;font-size:13px}
+  .doc th,.doc td{border:1px solid var(--rule);padding:6px 9px;text-align:start}
+  .doc th{background:var(--paper);font-weight:600}
+  pre.code{background:#fff;border:1px solid var(--rule);padding:12px;font-family:var(--mono);font-size:12px;overflow:auto;max-height:62vh;white-space:pre-wrap;word-break:break-word;margin:0}
+  .status{font-family:var(--mono);font-size:11.5px;color:var(--ink-60);display:flex;align-items:center;gap:7px}
+  .dot{width:6px;height:6px;background:var(--pen-green);border-radius:50%}
+  .dot.work{background:var(--pen-blue);animation:pulse 1s infinite}
+  .dot.err{background:var(--pen-red)}
+  @keyframes pulse{0%,100%{opacity:.25}50%{opacity:1}}
+  .err-box{border:1px solid var(--pen-red);background:#fff;color:var(--pen-red);padding:10px 12px;font-size:13px;margin-top:12px}
+  .fade{animation:fade .35s ease both}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+  footer{max-width:1320px;margin:0 auto;padding:0 20px 40px;font-family:var(--mono);font-size:11.5px;color:var(--ink-30)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <div class="mark">Lane<span>.</span></div>
+    <div class="tag">type the process &rarr; swimlane + drafted document</div>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="panel-hd"><h2>Input</h2><div class="status" id="status"><span class="dot"></span><span id="statusText">Ready</span></div></div>
+    <div class="panel-bd">
+      <label class="fld" for="steps">Process steps</label>
+      <p class="hint">One step per line. Name the actor, then what they do. Arrows, Arabic, and shorthand are all fine.</p>
+      <textarea id="steps" spellcheck="false"></textarea>
+
+      <label class="fld" for="template" style="margin-top:16px">Document template</label>
+      <p class="hint">The sections your BRD needs, in order.</p>
+      <textarea id="template" spellcheck="false"></textarea>
+
+      <div class="row">
+        <button id="run">Draw and draft</button>
+        <button id="sample" class="ghost">Load example</button>
+      </div>
+      <div id="err" class="err-box" hidden></div>
+
+      <div id="keybox" hidden style="margin-top:14px;border:1px solid var(--rule);background:#fff;padding:12px">
+        <label class="fld" for="apikey">Anthropic API key</label>
+        <p class="hint" style="margin-bottom:8px">Needed only when this file runs from your own machine. Kept in memory for this tab and never saved.</p>
+        <input id="apikey" type="password" placeholder="sk-ant-..." autocomplete="off" spellcheck="false"
+          style="width:100%;background:#fff;border:1px solid var(--rule);color:var(--ink);font-family:var(--mono);font-size:12.5px;padding:9px 10px">
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-v="diagram">Diagram</button>
+      <button class="tab" role="tab" aria-selected="false" data-v="doc">Document</button>
+      <button class="tab" role="tab" aria-selected="false" data-v="spec">Spec</button>
+    </div>
+
+    <div class="view" id="v-diagram">
+      <div id="diagram"><p class="empty">The swimlane appears here. Lanes come from the actors you name.</p></div>
+      <div class="row"><button class="ghost" id="dlSvg">Download SVG</button></div>
+    </div>
+
+    <div class="view" id="v-doc" hidden>
+      <div class="doc" id="doc"><p class="empty">The drafted document appears here, built from the same parse as the diagram.</p></div>
+      <div class="row"><button class="ghost" id="copyDoc">Copy document</button><button class="ghost" id="dlDoc">Download .md</button></div>
+    </div>
+
+    <div class="view" id="v-spec" hidden>
+      <p class="hint">One source of truth. The diagram is drawn from this and the document is written from this, so they cannot disagree.</p>
+      <pre class="code" id="spec">{ }</pre>
+    </div>
+  </section>
+</main>
+
+<footer>Prototype &middot; the swimlane is drawn locally from the parsed spec, not written by the model</footer>
+
+<script>
+var EX_STEPS = "Customer logs into the portal\nCustomer submits a new commercial registration request with attachments\nSystem validates the CR number against Wathq\nIf validation fails, the request returns to the Customer for correction\nReviewer at the Ministry checks the documents\nReviewer either approves or rejects\nIf approved, Finance issues the payment invoice\nCustomer pays the fee\nSystem issues the certificate and notifies the Customer";
+
+var EX_TPL = "1. Purpose\n2. Scope\n3. Actors and responsibilities\n4. Process description (step by step)\n5. Business rules\n6. Exceptions and alternate paths\n7. Systems and integrations";
+
+function $(id){ return document.getElementById(id); }
+function isAr(s){ return /[\u0600-\u06FF]/.test(s || ''); }
+var docText = '';
+
+function setStatus(text, kind){
+  $('statusText').textContent = text;
+  document.querySelector('#status .dot').className = 'dot' + (kind ? ' ' + kind : '');
+}
+function showErr(msg){ var e = $('err'); e.textContent = msg || ''; e.hidden = !msg; }
+
+var tabs = document.querySelectorAll('.tab');
+for (var i = 0; i < tabs.length; i++){
+  tabs[i].addEventListener('click', function(ev){
+    var t = ev.currentTarget;
+    for (var j = 0; j < tabs.length; j++) tabs[j].setAttribute('aria-selected', String(tabs[j] === t));
+    var views = ['diagram','doc','spec'];
+    for (var k = 0; k < views.length; k++) $('v-' + views[k]).hidden = (views[k] !== t.getAttribute('data-v'));
+  });
+}
+
+/* ---------- model ---------- */
+
+var USER_KEY = '';
+
+function callClaude(prompt){
+  var headers = { "Content-Type": "application/json" };
+  if (USER_KEY){
+    headers["x-api-key"] = USER_KEY;
+    headers["anthropic-version"] = "2023-06-01";
+    headers["anthropic-dangerous-direct-browser-access"] = "true";
+  }
+  return fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: headers,
+    body: JSON.stringify({ model: "claude-sonnet-4-6", max_tokens: 1000, messages: [{ role: "user", content: prompt }] })
+  })['catch'](function(){
+    throw new Error("NOKEY");
+  }).then(function(r){
+    if (r.status === 401 || r.status === 403) throw new Error("NOKEY");
+    if (!r.ok) throw new Error("The model call failed (" + r.status + "). Try again.");
+    return r.json();
+  }).then(function(data){
+    var out = '';
+    var blocks = data.content || [];
+    for (var i = 0; i < blocks.length; i++) if (blocks[i].type === 'text') out += blocks[i].text;
+    return out.trim();
+  });
+}
+
+function specPrompt(steps){
+  return "Read this business process and return its structure.\n\nPROCESS:\n" + steps +
+"\n\nReturn ONLY a JSON object, no preamble and no markdown fences:\n" +
+'{\n "processName": "short name",\n "actors": [{"id":"a1","name":"...","kind":"person|system|external"}],\n' +
+' "steps": [{"id":"s1","actor":"a1","label":"short label, max 7 words","kind":"start|action|decision|end"}],\n' +
+' "transitions": [{"from":"s1","to":"s2","label":"only for decision branches, otherwise empty"}],\n' +
+' "businessRules": ["..."],\n "exceptions": ["..."],\n "systems": ["..."]\n}\n' +
+"Rules: ids must be a1.. and s1.. ; every step needs a valid actor id; include exactly one start step and at least one end step; every step must be connected by transitions; a decision step must have two or more outgoing transitions, each with a label; keep labels in the same language as the input; keep labels short enough to fit in a box.";
+}
+
+function docPrompt(spec, tpl){
+  return "You are a senior business analyst. Write a business requirements document from this process structure.\n\n" +
+"STRUCTURE (authoritative, invent nothing beyond it):\n" + JSON.stringify(spec) +
+"\n\nREQUIRED SECTIONS, in this order:\n" + tpl +
+"\n\nWrite in the same language as the labels in the structure. Use markdown: '## ' for section headings, and tables where a table is clearer. Be concrete and brief, this is a first draft for a human to edit. No preamble, start at the first section.";
+}
+
+function extractJson(t){
+  var s = t.replace(/```json/gi, '').replace(/```/g, '').trim();
+  var a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a === -1 || b === -1) throw new Error('JSON');
+  return JSON.parse(s.slice(a, b + 1));
+}
+function cleanMd(t){ return t.replace(/```markdown/gi,'').replace(/```md/gi,'').replace(/```/g,'').trim(); }
+
+/* ---------- swimlane renderer ---------- */
+
+var LANE_W = 132, COL_W = 208, NODE_W = 158, NODE_H = 56, V_GAP = 20, PAD = 18;
+
+function xmlEsc(s){
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function wrap(text, maxChars, maxLines){
+  var words = String(text || '').split(/\s+/), lines = [], cur = '';
+  for (var i = 0; i < words.length; i++){
+    var t = cur ? cur + ' ' + words[i] : words[i];
+    if (t.length > maxChars && cur){ lines.push(cur); cur = words[i]; } else { cur = t; }
+  }
+  if (cur) lines.push(cur);
+  if (lines.length > maxLines){
+    lines = lines.slice(0, maxLines);
+    lines[maxLines - 1] = lines[maxLines - 1].slice(0, maxChars - 1) + '\u2026';
+  }
+  return lines;
+}
+
+function buildLayout(spec){
+  var actors = (spec.actors || []).slice();
+  var steps = (spec.steps || []).filter(function(s){ return s && s.id; });
+  if (!steps.length) throw new Error('No steps were found in the process.');
+
+  var byId = {}, i;
+  for (i = 0; i < steps.length; i++) byId[steps[i].id] = steps[i];
+
+  var trans = (spec.transitions || []).filter(function(t){ return t && byId[t.from] && byId[t.to]; });
+
+  var actorIds = {};
+  for (i = 0; i < actors.length; i++) actorIds[actors[i].id] = i;
+  var hasOrphan = false;
+  for (i = 0; i < steps.length; i++){
+    if (!(steps[i].actor in actorIds)) hasOrphan = true;
+  }
+  if (hasOrphan){ actors.push({ id: '_none', name: 'Unassigned' }); actorIds['_none'] = actors.length - 1; }
+
+  var adj = {};
+  for (i = 0; i < steps.length; i++) adj[steps[i].id] = [];
+  for (i = 0; i < trans.length; i++) adj[trans[i].from].push(trans[i].to);
+
+  var startStep = null;
+  for (i = 0; i < steps.length; i++) if (steps[i].kind === 'start'){ startStep = steps[i]; break; }
+  if (!startStep) startStep = steps[0];
+
+  var order = {}, oi = 0, seen = {}, queue = [startStep.id];
+  seen[startStep.id] = true;
+  while (queue.length){
+    var id = queue.shift();
+    order[id] = oi++;
+    for (i = 0; i < adj[id].length; i++){ var n = adj[id][i]; if (!seen[n]){ seen[n] = true; queue.push(n); } }
+  }
+  for (i = 0; i < steps.length; i++) if (!(steps[i].id in order)) order[steps[i].id] = oi++;
+
+  var col = {};
+  for (i = 0; i < steps.length; i++) col[steps[i].id] = 0;
+  var sorted = steps.slice().sort(function(a, b){ return order[a.id] - order[b.id]; });
+  for (i = 0; i < sorted.length; i++){
+    var s = sorted[i], outs = adj[s.id];
+    for (var k = 0; k < outs.length; k++){
+      var to = outs[k];
+      if (order[to] > order[s.id] && col[to] < col[s.id] + 1) col[to] = col[s.id] + 1;
+    }
+  }
+
+  var occ = {}, sub = {}, maxCol = 0;
+  for (i = 0; i < sorted.length; i++){
+    var st = sorted[i];
+    var lane = (st.actor in actorIds) ? st.actor : '_none';
+    var key = lane + ':' + col[st.id];
+    occ[key] = (occ[key] || 0);
+    sub[st.id] = occ[key];
+    occ[key]++;
+    if (col[st.id] > maxCol) maxCol = col[st.id];
+  }
+
+  var laneRows = [];
+  for (i = 0; i < actors.length; i++) laneRows.push(1);
+  for (i = 0; i < steps.length; i++){
+    var ln = (steps[i].actor in actorIds) ? steps[i].actor : '_none';
+    var idx = actorIds[ln];
+    if (sub[steps[i].id] + 1 > laneRows[idx]) laneRows[idx] = sub[steps[i].id] + 1;
+  }
+
+  var laneY = [], y = 0;
+  for (i = 0; i < actors.length; i++){
+    laneY.push(y);
+    y += PAD * 2 + laneRows[i] * NODE_H + (laneRows[i] - 1) * V_GAP;
+  }
+  var lanesH = y;
+
+  var pos = {};
+  for (i = 0; i < steps.length; i++){
+    var sp = steps[i];
+    var lid = (sp.actor in actorIds) ? sp.actor : '_none';
+    var li = actorIds[lid];
+    var nx = LANE_W + col[sp.id] * COL_W + (COL_W - NODE_W) / 2;
+    var ny = laneY[li] + PAD + sub[sp.id] * (NODE_H + V_GAP);
+    pos[sp.id] = { x: nx, y: ny, w: NODE_W, h: NODE_H, cx: nx + NODE_W / 2, cy: ny + NODE_H / 2 };
+  }
+
+  var backCount = 0;
+  for (i = 0; i < trans.length; i++) if (order[trans[i].to] <= order[trans[i].from]) backCount++;
+  var channelH = backCount ? 26 + backCount * 16 : 16;
+
+  return {
+    actors: actors, actorIds: actorIds, steps: steps, trans: trans, order: order, pos: pos,
+    width: LANE_W + (maxCol + 1) * COL_W + 24, lanesH: lanesH, laneY: laneY,
+    height: lanesH + channelH, channelTop: lanesH
+  };
+}
+
+function renderSvg(L, title){
+  var p = [], i;
+  var W = L.width, H = L.height;
+
+  p.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="IBM Plex Sans, IBM Plex Sans Arabic, sans-serif">');
+  p.push('<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5C6462"/></marker></defs>');
+  p.push('<rect width="' + W + '" height="' + H + '" fill="#FFFFFF"/>');
+
+  for (i = 0; i < L.actors.length; i++){
+    var top = L.laneY[i];
+    var bot = (i + 1 < L.actors.length) ? L.laneY[i + 1] : L.lanesH;
+    var h = bot - top;
+    p.push('<rect x="0" y="' + top + '" width="' + W + '" height="' + h + '" fill="' + (i % 2 ? '#F6F6F3' : '#FFFFFF') + '"/>');
+    p.push('<rect x="0" y="' + top + '" width="' + LANE_W + '" height="' + h + '" fill="#EDEDE8"/>');
+    p.push('<line x1="0" y1="' + top + '" x2="' + W + '" y2="' + top + '" stroke="#D6D6CE"/>');
+    var nm = wrap(L.actors[i].name, 15, 3);
+    var ty = top + h / 2 - (nm.length - 1) * 8;
+    for (var q = 0; q < nm.length; q++){
+      p.push('<text x="' + (LANE_W / 2) + '" y="' + (ty + q * 16) + '" text-anchor="middle" font-size="12.5" font-weight="600" fill="#16191A">' + xmlEsc(nm[q]) + '</text>');
+    }
+  }
+  p.push('<line x1="' + LANE_W + '" y1="0" x2="' + LANE_W + '" y2="' + L.lanesH + '" stroke="#B7BDB8"/>');
+  p.push('<line x1="0" y1="' + L.lanesH + '" x2="' + W + '" y2="' + L.lanesH + '" stroke="#D6D6CE"/>');
+
+  var back = 0;
+  for (i = 0; i < L.trans.length; i++){
+    var t = L.trans[i], a = L.pos[t.from], b = L.pos[t.to];
+    if (!a || !b) continue;
+    var d, lx, ly;
+    if (L.order[t.to] > L.order[t.from] && b.x > a.x){
+      var mx = (a.x + a.w + b.x) / 2;
+      d = 'M' + (a.x + a.w) + ' ' + a.cy + ' H' + mx + ' V' + b.cy + ' H' + (b.x - 3);
+      lx = mx + 5; ly = (a.cy + b.cy) / 2 - 5;
+      if (a.cy === b.cy){ lx = mx; ly = a.cy - 9; }
+    } else {
+      var ch = L.channelTop + 14 + back * 16; back++;
+      d = 'M' + a.cx + ' ' + (a.y + a.h) + ' V' + ch + ' H' + b.cx + ' V' + (b.y + b.h + 3);
+      lx = (a.cx + b.cx) / 2; ly = ch - 5;
+    }
+    p.push('<path d="' + d + '" fill="none" stroke="#5C6462" stroke-width="1.3" marker-end="url(#ah)"/>');
+    if (t.label){
+      var lab = String(t.label).slice(0, 22);
+      p.push('<rect x="' + (lx - lab.length * 3.2 - 4) + '" y="' + (ly - 10) + '" width="' + (lab.length * 6.4 + 8) + '" height="14" fill="#FFFFFF"/>');
+      p.push('<text x="' + lx + '" y="' + ly + '" text-anchor="middle" font-size="10.5" fill="#B23A2F" font-weight="600">' + xmlEsc(lab) + '</text>');
+    }
+  }
+
+  for (i = 0; i < L.steps.length; i++){
+    var s = L.steps[i], n = L.pos[s.id];
+    if (!n) continue;
+    var term = (s.kind === 'start' || s.kind === 'end');
+    var dec = (s.kind === 'decision');
+    if (dec){
+      var pts = [n.cx + ',' + (n.y - 6), (n.x + n.w) + ',' + n.cy, n.cx + ',' + (n.y + n.h + 6), n.x + ',' + n.cy].join(' ');
+      p.push('<polygon points="' + pts + '" fill="#FDF3EE" stroke="#B23A2F" stroke-width="1.4"/>');
+    } else if (term){
+      p.push('<rect x="' + n.x + '" y="' + n.y + '" width="' + n.w + '" height="' + n.h + '" rx="' + (n.h / 2) + '" fill="#16191A"/>');
+    } else {
+      p.push('<rect x="' + n.x + '" y="' + n.y + '" width="' + n.w + '" height="' + n.h + '" rx="2" fill="#FFFFFF" stroke="#16191A" stroke-width="1.3"/>');
+    }
+    var lines = wrap(s.label, dec ? 16 : 20, 3);
+    var fill = term ? '#F6F6F3' : '#16191A';
+    var y0 = n.cy - (lines.length - 1) * 7 + 4;
+    for (var m = 0; m < lines.length; m++){
+      p.push('<text x="' + n.cx + '" y="' + (y0 + m * 14) + '" text-anchor="middle" font-size="12" fill="' + fill + '" font-weight="' + (term ? '600' : '400') + '">' + xmlEsc(lines[m]) + '</text>');
+    }
+  }
+
+  p.push('</svg>');
+  return p.join('');
+}
+
+/* ---------- markdown preview ---------- */
+
+function md2html(md){
+  var lines = md.split('\n'), out = '', list = null, tbl = false;
+  function inline(t){
+    return t.replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+      .replace(/\*([^*]+)\*/g,'<em>$1</em>')
+      .replace(/`([^`]+)`/g,'<code>$1</code>');
+  }
+  function closeList(){ if (list){ out += '</' + list + '>'; list = null; } }
+  function closeTbl(){ if (tbl){ out += '</tbody></table>'; tbl = false; } }
+  for (var i = 0; i < lines.length; i++){
+    var line = lines[i].trim();
+    if (!line){ closeList(); closeTbl(); continue; }
+    if (line.charAt(0) === '|' && line.charAt(line.length - 1) === '|'){
+      var cells = line.slice(1, -1).split('|'), sep = true, c;
+      for (c = 0; c < cells.length; c++){ cells[c] = cells[c].trim(); if (!/^:?-{2,}:?$/.test(cells[c])) sep = false; }
+      if (sep) continue;
+      if (!tbl){
+        closeList(); out += '<table><thead><tr>';
+        for (c = 0; c < cells.length; c++) out += '<th>' + inline(cells[c]) + '</th>';
+        out += '</tr></thead><tbody>'; tbl = true;
+      } else {
+        out += '<tr>';
+        for (c = 0; c < cells.length; c++) out += '<td>' + inline(cells[c]) + '</td>';
+        out += '</tr>';
+      }
+      continue;
+    }
+    closeTbl();
+    var h = line.match(/^(#{1,4})\s+(.*)$/);
+    if (h){ closeList(); out += '<h' + h[1].length + '>' + inline(h[2]) + '</h' + h[1].length + '>'; continue; }
+    var ul = line.match(/^[-*\u2022]\s+(.*)$/);
+    if (ul){ if (list !== 'ul'){ closeList(); out += '<ul>'; list = 'ul'; } out += '<li>' + inline(ul[1]) + '</li>'; continue; }
+    var ol = line.match(/^\d+[.)]\s+(.*)$/);
+    if (ol){ if (list !== 'ol'){ closeList(); out += '<ol>'; list = 'ol'; } out += '<li>' + inline(ol[1]) + '</li>'; continue; }
+    closeList();
+    out += '<p>' + inline(line) + '</p>';
+  }
+  closeList(); closeTbl();
+  return out;
+}
+
+/* ---------- run ---------- */
+
+function run(){
+  var steps = $('steps').value.trim();
+  var tpl = $('template').value.trim() || EX_TPL;
+  if (!steps){ showErr('Add at least a few process steps first.'); return; }
+  showErr('');
+  $('run').disabled = true;
+  var spec = null;
+
+  setStatus('Reading the process\u2026', 'work');
+  callClaude(specPrompt(steps)).then(function(raw){
+    spec = extractJson(raw);
+    $('spec').textContent = JSON.stringify(spec, null, 2);
+    setStatus('Drawing lanes\u2026', 'work');
+    var L = buildLayout(spec);
+    var box = $('diagram');
+    box.innerHTML = renderSvg(L, spec.processName);
+    box.className = 'fade';
+    setStatus('Drafting the document\u2026', 'work');
+    return callClaude(docPrompt(spec, tpl));
+  }).then(function(raw){
+    docText = cleanMd(raw);
+    var d = $('doc');
+    d.setAttribute('dir', isAr(docText) ? 'rtl' : 'ltr');
+    d.innerHTML = md2html(docText);
+    d.className = 'doc fade';
+    setStatus('Done \u2014 ' + (spec.steps || []).length + ' steps, ' + (spec.actors || []).length + ' lanes');
+  })['catch'](function(e){
+    setStatus('Stopped', 'err');
+    var m = (e && e.message) || 'Something failed.';
+    if (m === 'NOKEY'){
+      $('keybox').hidden = false;
+      m = USER_KEY
+        ? 'That key was rejected. Check it and run again.'
+        : 'This copy is running from your own machine, so it needs your own API key. Paste one below and run again.';
+      if (!USER_KEY) setTimeout(function(){ $('apikey').focus(); }, 50);
+    } else if (m === 'JSON' || m.indexOf('JSON') !== -1){
+      m = 'The structure came back malformed. Run it again, or split long steps onto separate lines.';
+    }
+    showErr(m);
+    if (window.console) console.error(e);
+  }).then(function(){ $('run').disabled = false; });
+}
+
+function copyText(txt, btn, done){
+  if (!txt) return;
+  var reset = function(){ var o = btn.textContent; btn.textContent = done; setTimeout(function(){ btn.textContent = o; }, 1400); };
+  try {
+    navigator.clipboard.writeText(txt).then(reset, function(){ showErr('Copy was blocked. Select the text and copy it manually.'); });
+  } catch (e){ showErr('Copy was blocked. Select the text and copy it manually.'); }
+}
+function download(content, name, type){
+  var blob = new Blob([content], { type: type });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+}
+
+$('apikey').addEventListener('input', function(ev){ USER_KEY = ev.currentTarget.value.trim(); });
+$('run').addEventListener('click', run);
+$('sample').addEventListener('click', function(){ $('steps').value = EX_STEPS; $('template').value = EX_TPL; });
+$('dlSvg').addEventListener('click', function(){
+  var svg = document.querySelector('#diagram svg');
+  if (!svg){ showErr('Draw a diagram first.'); return; }
+  download(svg.outerHTML, 'swimlane.svg', 'image/svg+xml');
+});
+$('copyDoc').addEventListener('click', function(ev){ copyText(docText, ev.currentTarget, 'Copied'); });
+$('dlDoc').addEventListener('click', function(){
+  if (!docText){ showErr('Draft a document first.'); return; }
+  download(docText, 'business-document.md', 'text/markdown');
+});
+
+$('steps').value = EX_STEPS;
+$('template').value = EX_TPL;
+</script>
+</body>
+</html>
